@@ -19,7 +19,36 @@ The two experiments are separate. Do not pool the files, and do not compare RSSI
 
 Each technology was observed for one 10-minute window. The nodes were configured for one message per second. The number of stored messages is a result. LoRaWAN Class A on this node cannot sustain one uplink per second, so 72 messages in Experiment I is the Class A schedule, not a loss.
 
-Wi-Fi and LoRaWAN enter through a RAK7268 gateway. 6LoWPAN enters through an OpenThread border router on an nRF52840 kit. The three paths meet only at MQTT.
+## Architecture
+
+The radios do not share a gateway. They meet only at the MQTT broker. The node sends the raw reading, the sequence number and the RSSI. Every derived metric in the CSV is computed on the server, with the same formula for the three technologies.
+
+Wi-Fi is an ESP32. It joins the RAK7268 as an access point and publishes MQTT over TCP. LoRaWAN is an ESP32 with a Radioenge module, Class A, AU915 sub-band 2. The uplink arrives at the same RAK7268, which runs ChirpStack, and ChirpStack publishes MQTT. 6LoWPAN is an nRF52840 dongle. It speaks IEEE 802.15.4 to a separate nRF52840 kit running an OpenThread border router, and that border router publishes MQTT. 6LoWPAN does not pass through the RAK7268.
+
+Experiment I stops at a host on the same network as the gateways. Mosquitto and PostgreSQL with TimescaleDB run in containers on that host. There is no public-cloud hop in this file.
+
+```mermaid
+flowchart LR
+  wifi["ESP32 Wi-Fi"] --> rak["RAK7268: Wi-Fi AP and ChirpStack"]
+  lora["ESP32 LoRaWAN Class A"] --> rak
+  six["nRF52840 dongle"] --> otbr["OpenThread border router"]
+  rak --> broker["Local Mosquitto"]
+  otbr --> broker
+  broker --> store["TimescaleDB"]
+```
+
+Experiment II uses the same radios and the same two entrances. The broker address changes. The nodes publish to Mosquitto on a virtual machine in Google Cloud, region southamerica-east1. An injector on that machine runs stop and start on the broker process. A bridge copies the topics to a replica in Amazon Web Services only while the Google Cloud broker is up. The node never retargets. The replica is a copy of the stream, not a failover of the radio. The rows in `exp2_amostras.csv` are what arrived during that stop and start.
+
+```mermaid
+flowchart LR
+  wifi["ESP32 Wi-Fi"] --> rak["RAK7268"]
+  lora["ESP32 LoRaWAN Class A"] --> rak
+  six["nRF52840 dongle"] --> otbr["OpenThread border router"]
+  rak --> gcp["Google Cloud Mosquitto"]
+  otbr --> gcp
+  injector["Injector: stop and start"] --> gcp
+  gcp -->|"copy only while the broker is up"| aws["AWS MQTT replica"]
+```
 
 ## What one row is
 
