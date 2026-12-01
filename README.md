@@ -1,6 +1,6 @@
-# Wi-Fi, LoRaWAN and 6LoWPAN: the rows behind the tests
+# Data: Wi-Fi, LoRaWAN and 6LoWPAN medical IoT measurement
 
-This repository holds the message traces and the script used for the hypothesis tests in the manuscript *Wi-Fi, LoRaWAN and 6LoWPAN for medical IoT monitoring: delivery in normal operation and under broker failures*.
+The measurement data are in this repository. The files are `artigo/exp1_amostras.csv` (Experiment I), `artigo/exp2_amostras.csv` (Experiment II) and `analise_estatistica.py` (the hypothesis tests). They are the rows and the script behind the manuscript *Wi-Fi, LoRaWAN and 6LoWPAN for medical IoT monitoring: delivery in normal operation and under broker failures*.
 
 The traces come from an instrumented testbed. There are no patients, no human subjects and no clinical records.
 
