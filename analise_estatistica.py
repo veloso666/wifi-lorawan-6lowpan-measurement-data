@@ -9,12 +9,11 @@ Uso:
 
 Metodo:
   - Fator unico (tecnologia, 3 niveis).
-  - A janela de 10 min e dividida em sub-janelas de 1 min; a media de cada
-    sub-janela e a observacao.
-  - Shapiro-Wilk (normalidade) e Levene (homocedasticidade).
-  - ANOVA de um fator quando os dois pressupostos valem; Tukey nos pares.
-  - Kruskal-Wallis quando um pressuposto falha.
-  - Intervalo de 95% das medias por tecnologia.
+  - Shapiro-Wilk, Levene e ANOVA usam a media de cada sub-janela de 1 min.
+  - Kruskal-Wallis ranqueia as mensagens (celula de jitter em branco sai).
+    O H impresso e esse teste, nao o teste das medias.
+  - ANOVA e Tukey so valem quando Shapiro e Levene, nas medias, nao rejeitam.
+  - O descritivo imprime PDR por lacuna de sequencia e as medianas de jitter e RSSI.
 """
 import os
 import sys
@@ -139,9 +138,25 @@ def figura_ic(metric):
     print("  figura salva:", out)
 
 
+def descritivo():
+    """PDR por lacuna de sequencia e medianas. A tabela do artigo sai daqui."""
+    print("\nDescritivo (PDR = sequencias distintas / (ultima - primeira + 1)):")
+    for p in ORDEM:
+        g = df.loc[df.protocolo == p]
+        seq = g["seq"].dropna().round().astype(np.int64)
+        s = np.sort(seq.unique())
+        span = int(s[-1] - s[0] + 1)
+        pdr = len(s) / span
+        jit = g["jitter"].dropna()
+        rss = g["rssi"].dropna()
+        print("  %-8s n=%4d  seq %d..%d  PDR=%.3f  jitter_med=%.2f (n=%d)  rssi_med=%.0f"
+              % (ROTULO[p], len(g), s[0], s[-1], pdr, float(np.median(jit)), len(jit), float(np.median(rss))))
+
+
 if __name__ == "__main__":
     print("Amostras por tecnologia (mensagens):")
     print(df.groupby("protocolo").size().reindex(ORDEM).to_string())
+    descritivo()
     for metric in ("jitter", "rssi"):
         anova_1fator(replicas(metric), metric)
         kruskal_dunn(metric)

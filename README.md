@@ -4,7 +4,7 @@ The measurement data are in this repository. The files are `artigo/exp1_amostras
 
 The traces come from an instrumented testbed. There are no patients, no human subjects and no clinical records.
 
-Read this page before opening the CSV files. Two details look like errors and are not: Experiment I is saved as UTF-16, and the Experiment II file is the cut used by the tests, which is smaller than the descriptive table in the manuscript.
+Read this page before opening the CSV files. One detail looks like an error and is not: Experiment I is saved as UTF-16. Both CSV files are the rows of the descriptive tables, and the script prints the delivery ratio and the medians from those rows.
 
 ## What was measured
 
@@ -60,7 +60,7 @@ Columns, from left to right:
 | --- | --- | --- |
 | `protocolo` | text | `wifi`, `lorawan` or `6lowpan`. The labels are lowercase. |
 | `t_rel` | seconds | Time since the first message of that technology in the window. It runs from 0 to about 600. |
-| `seq` | integer | Sequence number sent by the node. A gap is a lost message. Packet delivery ratio in the manuscript is the share of sequence numbers present. It is not a column, and this script does not print it. |
+| `seq` | integer | Sequence number sent by the node. A gap is a lost message. Packet delivery ratio is the number of distinct sequence numbers divided by the span from the first sequence in the file to the last. It is not a stored column. The script prints it. |
 | `jitter` | milliseconds | Variation of the inter-arrival time. Filled only when this message and the previous one have consecutive sequence numbers. A blank cell is intentional: a loss must not appear as a jitter spike. |
 | `lat` | milliseconds | On-air time from a formula, not from a clock. Wi-Fi is 0.0464, LoRaWAN is 56.58, 6LoWPAN is 1.12. It does not vary inside a technology, so it is reported and not tested. Two stored cells break the constant and should be ignored as latency: one LoRaWAN row in Experiment I is 25.73, and one LoRaWAN row in Experiment II is 370.69. |
 | `rssi` | dBm | Received signal strength taken from the radio. More negative is weaker. |
@@ -86,15 +86,15 @@ Experiment I is UTF-16 (a byte-order mark `FF FE`). An editor that assumes UTF-8
 | 6LoWPAN | 401 | 333 |
 | Blank jitter cells | 7 | 21 |
 
-Experiment I matches the 10-minute descriptive table: 599, 72 and 401 messages, delivery ratio 1.
+Experiment I matches its 10-minute descriptive table: 599, 72 and 401 messages, delivery ratio 1.
 
-Experiment II in this file is the cut used by the rank tests: messages of the fault hour with a valid sequence number. That cut is 539, 48 and 333. The descriptive table of the same experiment reports 599, 50 and 418, because the injector window and the tested cut are not yet the same set of rows. The manuscript states this. A reviewer who subtracts the CSV from that table and gets a difference has found the note, not a missing file.
+Experiment II is the same 10-minute extract in the descriptive table and in the rank tests: 539, 48 and 333 messages. The delivery ratios the script prints are 0.985, 0.667 and 0.554. The 6LoWPAN sequences in that file start at 56, so numbers 1 to 55 are outside the extract.
 
 Blank jitter cells are dropped by any jitter test. RSSI has no blank cells. That is why a jitter test has a slightly smaller sample than the row count (Experiment II jitter: 529, 39 and 331).
 
 ## What the script tests
 
-`analise_estatistica.py` tests jitter and RSSI only. It does not compute packet delivery ratio, it does not print the median jitter of the descriptive tables, and it does not test on-air latency.
+The first block of `analise_estatistica.py` prints the message counts, the packet delivery ratio and the median jitter and RSSI. It then tests jitter and RSSI. It does not test on-air latency.
 
 For each of those two responses it prints two analyses.
 
@@ -106,7 +106,7 @@ The 1-minute bins are pieces of a single run. They are not independent repetitio
 
 The decision used in the manuscript, applied to both responses in both experiments:
 
-- Report the ANOVA only if Shapiro–Wilk and Levene both pass. In these files that happens for RSSI in Experiment I only.
+- Report the ANOVA only if Shapiro–Wilk and Levene both pass on the 1-minute means. In these two files neither response passes both checks.
 - Otherwise report Kruskal–Wallis. For jitter, the ANOVA does not find a difference and the rank test does, because the LoRaWAN mean is pulled by a heavy tail.
 
 The script also writes one bar chart per response to `saida_cmp/`, with the 1-minute means and the 95% confidence interval. Those files are created on run. They are not stored in this repository.
@@ -123,4 +123,4 @@ python analise_estatistica.py artigo/exp2_amostras.csv Exp2
 
 Run the commands from the repository root. A relative path is resolved from the script's own directory.
 
-The first lines of each run are the message counts. They should be 599 / 72 / 401 for Experiment I and 539 / 48 / 333 for Experiment II. The ANOVA block then prints about ten observations per technology, one per minute that contained data. The Kruskal–Wallis block prints the message counts, with blank jitter cells removed.
+The first lines of each run are the message counts and the descriptive block. The counts should be 599 / 72 / 401 for Experiment I and 539 / 48 / 333 for Experiment II. The ANOVA block then prints about ten observations per technology, one per minute that contained data. The Kruskal–Wallis block prints the message counts, with blank jitter cells removed.
