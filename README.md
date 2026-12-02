@@ -61,8 +61,8 @@ Columns, from left to right:
 | `protocolo` | text | `wifi`, `lorawan` or `6lowpan`. The labels are lowercase. |
 | `t_rel` | seconds | Time since the first message of that technology in the window. It runs from 0 to about 600. |
 | `seq` | integer | Sequence number sent by the node. A gap is a lost message. Packet delivery ratio is the number of distinct sequence numbers divided by the span from the first sequence in the file to the last. It is not a stored column. The script prints it. |
-| `jitter` | milliseconds | Variation of the inter-arrival time. Filled only when this message and the previous one have consecutive sequence numbers. A blank cell is intentional: a loss must not appear as a jitter spike. |
-| `lat` | milliseconds | On-air time from a formula, not from a clock. Wi-Fi is 0.0464, LoRaWAN is 56.58, 6LoWPAN is 1.12. It does not vary inside a technology, so it is reported and not tested. Two stored cells break the constant and should be ignored as latency: one LoRaWAN row in Experiment I is 25.73, and one LoRaWAN row in Experiment II is 370.69. |
+| `jitter` | milliseconds | Absolute difference of two successive inter-arrival times. An inter-arrival is kept only when the sequence number is one greater than the previous message, so the first two messages of a consecutive run are blank even when the second continues the first. A loss must not appear as a jitter spike. In Experiment II the 6LoWPAN rows at sequences 471, 472, 625 and 626 keep a jitter value across a jump in this file. |
+| `lat` | milliseconds | On-air time from a formula, not from a clock. The manuscript tables report 0.0464 (Wi-Fi), 56.58 (LoRaWAN) and 1.12 (6LoWPAN). Two stored cells depart from the LoRaWAN constant and are left out of those tables: the first row of Experiment I is 25.73, and the first row of Experiment II is 370.69. With that cell included, the mean of the 48 Experiment II LoRaWAN cells is 63.12. The tests omit this column. |
 | `rssi` | dBm | Received signal strength taken from the radio. More negative is weaker. |
 
 Example, first rows of Experiment II. The empty field between `56` and `1.12` is a blank jitter:
@@ -73,7 +73,7 @@ Example, first rows of Experiment II. The empty field between `56` and `1.12` is
 6lowpan,1.642,58,287.95,1.12,-28.0
 ```
 
-The third row has a jitter because sequence 58 follows 57. The first two do not have a consecutive predecessor inside the file, so jitter is blank.
+The third row has a jitter because sequences 56, 57 and 58 supply two intervals. Sequence 57 follows 56 and is still blank, because one interval is not a difference.
 
 ## How many rows, and which table they match
 
@@ -86,7 +86,7 @@ Experiment I is UTF-16 (a byte-order mark `FF FE`). An editor that assumes UTF-8
 | 6LoWPAN | 401 | 333 |
 | Blank jitter cells | 7 | 21 |
 
-Experiment I matches its 10-minute descriptive table: 599, 72 and 401 messages, delivery ratio 1.
+Experiment I matches its 10-minute descriptive table: 599, 72 and 401 messages, delivery ratio 1.000. On 6LoWPAN the 401 rows hold sequences 0 to 399, and sequence 3 is stored twice, at t = 0 and at t = 204.109 s. The next message after t = 0 is sequence 0 at t = 201.175 s. Sequences 1 and 2 follow it. The first minute has one message, the next two have none, the fourth has 39, and the last six have 60 or 61. The delivery ratio stays at 1.000 because that sequence span has no gap. Jitter needs two intervals, so sequences 0 and 1 of the resumed run are blank and the 201.175 s silence stays out of the median. The script prints 10, 10 and 7 one-minute means for jitter and 10, 10 and 8 for RSSI.
 
 Experiment II is the same 10-minute extract in the descriptive table and in the rank tests: 539, 48 and 333 messages. The delivery ratios the script prints are 0.985, 0.667 and 0.554. The 6LoWPAN sequences in that file start at 56, so numbers 1 to 55 are outside the extract.
 
@@ -123,4 +123,4 @@ python analise_estatistica.py artigo/exp2_amostras.csv Exp2
 
 Run the commands from the repository root. A relative path is resolved from the script's own directory.
 
-The first lines of each run are the message counts and the descriptive block. The counts should be 599 / 72 / 401 for Experiment I and 539 / 48 / 333 for Experiment II. The ANOVA block then prints about ten observations per technology, one per minute that contained data. The Kruskal–Wallis block prints the message counts, with blank jitter cells removed.
+The first lines of each run are the message counts and the descriptive block. The counts should be 599 / 72 / 401 for Experiment I and 539 / 48 / 333 for Experiment II. The ANOVA block then prints the number of minutes that contained data: 10, 10 and 7 for Experiment I jitter, 10, 10 and 8 for Experiment I RSSI, and 10, 9 and 8 for both responses in Experiment II. The Kruskal–Wallis block prints the message counts, with blank jitter cells removed.
